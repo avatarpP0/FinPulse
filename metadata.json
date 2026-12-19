@@ -1,0 +1,6 @@
+{
+  "name": "FinPulse",
+  "description": "A clean, responsive SaaS financial analytics dashboard featuring KPI summaries, interactive revenue and expense charts, and a searchable transactions ledger.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

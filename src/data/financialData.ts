@@ -53,6 +53,7 @@ export interface Transaction {
   billingCycle: string;
   region: string;
   notes?: string;
+  isCustom?: boolean;
 }
 
 export interface PlanBreakdown {

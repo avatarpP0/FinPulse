@@ -1,20 +1,33 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy, X } from 'lucide-react';
+import { Check, Copy, Download, Trash2, X } from 'lucide-react';
 import { Transaction } from '../data/financialData';
 import { useLanguage } from '../i18n/LanguageContext';
-import { formatDate, formatExactCurrency } from '../utils/formatters';
+import {
+  downloadReceiptJson,
+  formatDate,
+  formatExactCurrency,
+} from '../utils/formatters';
 import { StatusBadge } from './StatusBadge';
 
 interface TransactionDrawerProps {
   transaction: Transaction | null;
   onClose: () => void;
+  onDeleteCustom?: (id: string) => void;
 }
 
 export function TransactionDrawer({
   transaction,
   onClose,
+  onDeleteCustom,
 }: TransactionDrawerProps) {
-  const { t, isRtl, categoryLabel } = useLanguage();
+  const {
+    t,
+    language,
+    isRtl,
+    categoryLabel,
+    billingCycleLabel,
+    regionLabel,
+  } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -65,12 +78,19 @@ export function TransactionDrawer({
         }`}
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-6 dark:border-slate-800">
-          <h2
-            id="tx-drawer-title"
-            className="text-base font-semibold text-slate-900 dark:text-slate-100"
-          >
-            {t('transactionDetails')}
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2
+              id="tx-drawer-title"
+              className="text-base font-semibold text-slate-900 dark:text-slate-100"
+            >
+              {t('transactionDetails')}
+            </h2>
+            {transaction.isCustom && (
+              <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
+                · {t('customBadge')}
+              </span>
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -82,7 +102,6 @@ export function TransactionDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {/* Amount & status */}
           <div className="border-b border-slate-200 pb-5 dark:border-slate-800">
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -111,7 +130,6 @@ export function TransactionDrawer({
             </p>
           </div>
 
-          {/* Detail list */}
           <dl className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
             <div className="flex items-center justify-between gap-4 py-3">
               <dt className="text-slate-500 dark:text-slate-400">{t('invoiceId')}</dt>
@@ -142,7 +160,7 @@ export function TransactionDrawer({
             <div className="flex items-center justify-between gap-4 py-3">
               <dt className="text-slate-500 dark:text-slate-400">{t('dateCol')}</dt>
               <dd className="font-medium text-slate-900 tabular-nums dark:text-slate-100">
-                {formatDate(transaction.date)}
+                {formatDate(transaction.date, language)}
               </dd>
             </div>
 
@@ -156,7 +174,7 @@ export function TransactionDrawer({
             <div className="flex items-center justify-between gap-4 py-3">
               <dt className="text-slate-500 dark:text-slate-400">{t('billingCycle')}</dt>
               <dd className="font-medium text-slate-900 dark:text-slate-100">
-                {transaction.billingCycle}
+                {billingCycleLabel(transaction.billingCycle)}
               </dd>
             </div>
 
@@ -170,7 +188,7 @@ export function TransactionDrawer({
             <div className="flex items-center justify-between gap-4 py-3">
               <dt className="text-slate-500 dark:text-slate-400">{t('region')}</dt>
               <dd className="font-medium text-slate-900 dark:text-slate-100">
-                {transaction.region}
+                {regionLabel(transaction.region)}
               </dd>
             </div>
 
@@ -194,11 +212,36 @@ export function TransactionDrawer({
           )}
         </div>
 
-        <div className="shrink-0 border-t border-slate-200 px-6 py-4 dark:border-slate-800">
+        <div className="shrink-0 space-y-2 border-t border-slate-200 px-6 py-4 dark:border-slate-800">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => downloadReceiptJson(transaction)}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 py-2 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('downloadReceipt')}
+            </button>
+            {transaction.isCustom && onDeleteCustom && (
+              <button
+                type="button"
+                onClick={() => {
+                  onDeleteCustom(transaction.id);
+                  onClose();
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-950 cursor-pointer"
+                aria-label={t('deleteTransaction')}
+                title={t('deleteTransaction')}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('deleteTransaction')}
+              </button>
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-lg border border-slate-200 bg-white py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+            className="w-full rounded-lg border border-slate-200 bg-white py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
           >
             {t('close')}
           </button>

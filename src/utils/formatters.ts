@@ -28,13 +28,49 @@ export function formatNumber(value: number): string {
   return new Intl.NumberFormat('en-US').format(value);
 }
 
-export function formatDate(isoDate: string): string {
+export function formatDate(isoDate: string, language: 'en' | 'ar' = 'en'): string {
   const date = new Date(`${isoDate}T00:00:00`);
-  return new Intl.DateTimeFormat('en-US', {
+  if (Number.isNaN(date.getTime())) return isoDate;
+  return new Intl.DateTimeFormat(language === 'ar' ? 'ar-EG' : 'en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
   }).format(date);
+}
+
+export function downloadReceiptJson(tx: {
+  id: string;
+  date: string;
+  customer: string;
+  email: string;
+  description: string;
+  category: string;
+  type: string;
+  paymentMethod: string;
+  amount: number;
+  status: string;
+  billingCycle: string;
+  region: string;
+  notes?: string;
+}): void {
+  const content = JSON.stringify(
+    {
+      platform: 'FinPulse',
+      generatedAt: new Date().toISOString(),
+      receipt: tx,
+    },
+    null,
+    2
+  );
+  const blob = new Blob([content], { type: 'application/json;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', `${tx.id.toLowerCase()}-receipt.json`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 export function exportTransactionsCsv(

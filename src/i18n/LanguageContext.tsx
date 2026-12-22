@@ -14,6 +14,9 @@ interface LanguageContextValue {
   rangeLabel: (range: TimeRange) => string;
   kpiLabel: (id: 'revenue' | 'users' | 'growth' | 'churn') => string;
   categoryLabel: (category: string) => string;
+  planLabel: (plan: string) => string;
+  billingCycleLabel: (cycle: string) => string;
+  regionLabel: (region: string) => string;
 }
 
 const TRANSLATIONS = {
@@ -29,6 +32,8 @@ const TRANSLATIONS = {
     switchLanguage: 'Switch to Arabic',
     exportCsv: 'Export CSV',
     exportedToast: 'Exported {count} transactions to CSV',
+    addedToast: 'Transaction {id} added to ledger',
+    deletedToast: 'Removed custom transaction {id}',
     overviewHeading: 'Financial Overview',
     overviewSub: 'Key metrics, revenue performance, and ledger activity across {period}.',
     revenueTrend: 'Revenue Trend',
@@ -36,6 +41,7 @@ const TRANSLATIONS = {
     net: 'net',
     revenueSeries: 'Revenue',
     priorPeriod: 'Prior period',
+    expensesSeries: 'Expenses',
     netProfit: 'Net profit',
     expenseBreakdown: 'Expense Breakdown',
     spent: 'spent',
@@ -76,6 +82,27 @@ const TRANSLATIONS = {
     close: 'Close',
     income: 'Inflow',
     expense: 'Outflow',
+    downloadReceipt: 'Download receipt',
+    deleteTransaction: 'Remove entry',
+    customBadge: 'Custom',
+    // Ledger summary
+    completedTotal: 'Completed volume',
+    pendingTotal: 'Pending clearing',
+    failedTotal: 'Failed volume',
+    // Add transaction modal
+    addTransaction: 'New transaction',
+    addTransactionTitle: 'Record Transaction',
+    addTransactionSub: 'Saved locally in your browser and included in CSV exports.',
+    typeLabel: 'Type',
+    customerNameLabel: 'Customer or vendor',
+    descriptionLabel: 'Description',
+    amountLabel: 'Amount (USD)',
+    emailLabel: 'Contact email',
+    paymentMethodLabel: 'Payment method',
+    notesLabel: 'Notes (optional)',
+    saveTransaction: 'Save transaction',
+    cancel: 'Cancel',
+    requiredFieldsError: 'Please enter a customer name, description, and valid amount greater than 0.',
     footerCredit: 'صنع بواسطة محمد تامر',
     // Revenue view
     revHeading: 'Revenue Analytics',
@@ -113,6 +140,11 @@ const TRANSLATIONS = {
     trialStatus: 'Trial',
     noCustomersTitle: 'No matching accounts',
     noCustomersSub: 'Clear your search or status filter to view all accounts.',
+    customerDetails: 'Account Details',
+    primaryContact: 'Primary contact',
+    industryLabel: 'Industry',
+    annualContract: 'Annual contract value',
+    clickAccountHint: 'Select any account row to view renewal and contact details.',
     vsPrior30: 'vs prior 30 days',
     vsPriorQuarter: 'vs prior quarter',
     avgQuarterlyPace: 'avg quarterly pace',
@@ -131,6 +163,8 @@ const TRANSLATIONS = {
     switchLanguage: 'Switch to English',
     exportCsv: 'تصدير CSV',
     exportedToast: 'تم تصدير {count} معاملة إلى ملف CSV',
+    addedToast: 'تمت إضافة المعاملة {id} إلى السجل',
+    deletedToast: 'تم حذف المعاملة المخصصة {id}',
     overviewHeading: 'النظرة المالية العامة',
     overviewSub: 'المؤشرات الرئيسية وأداء الإيرادات وحركة المعاملات خلال {period}.',
     revenueTrend: 'اتجاه الإيرادات',
@@ -138,6 +172,7 @@ const TRANSLATIONS = {
     net: 'صافي',
     revenueSeries: 'الإيرادات',
     priorPeriod: 'الفترة السابقة',
+    expensesSeries: 'المصروفات',
     netProfit: 'صافي الربح',
     expenseBreakdown: 'توزيع المصروفات',
     spent: 'تم إنفاق',
@@ -178,6 +213,27 @@ const TRANSLATIONS = {
     close: 'إغلاق',
     income: 'وارد',
     expense: 'مصروف',
+    downloadReceipt: 'تنزيل الإيصال',
+    deleteTransaction: 'حذف السجل',
+    customBadge: 'مخصصة',
+    // Ledger summary
+    completedTotal: 'إجمالي المكتمل',
+    pendingTotal: 'قيد التسوية',
+    failedTotal: 'إجمالي الفاشل',
+    // Add transaction modal
+    addTransaction: 'معاملة جديدة',
+    addTransactionTitle: 'تسجيل معاملة جديدة',
+    addTransactionSub: 'تُحفظ محليًا في متصفحك وتُضمّن تلقائيًا عند تصدير CSV.',
+    typeLabel: 'النوع',
+    customerNameLabel: 'العميل أو المورد',
+    descriptionLabel: 'الوصف',
+    amountLabel: 'المبلغ (بالدولار)',
+    emailLabel: 'البريد الإلكتروني',
+    paymentMethodLabel: 'طريقة الدفع',
+    notesLabel: 'ملاحظات (اختياري)',
+    saveTransaction: 'حفظ المعاملة',
+    cancel: 'إلغاء',
+    requiredFieldsError: 'يرجى إدخال اسم العميل والوصف ومبلغ صحيح أكبر من 0.',
     footerCredit: 'صنع بواسطة محمد تامر',
     // Revenue view
     revHeading: 'تحليلات الإيرادات',
@@ -215,6 +271,11 @@ const TRANSLATIONS = {
     trialStatus: 'تجريبي',
     noCustomersTitle: 'لا توجد حسابات مطابقة',
     noCustomersSub: 'امسح البحث أو تصفية الحالة لعرض جميع الحسابات.',
+    customerDetails: 'تفاصيل الحساب',
+    primaryContact: 'جهة الاتصال الرئيسية',
+    industryLabel: 'القطاع',
+    annualContract: 'قيمة العقد السنوي',
+    clickAccountHint: 'اضغط على أي حساب لعرض تفاصيل التجديد وجهة الاتصال.',
     vsPrior30: 'مقارنة بآخر 30 يومًا',
     vsPriorQuarter: 'مقارنة بالربع السابق',
     avgQuarterlyPace: 'متوسط الربع',
@@ -306,6 +367,57 @@ const CATEGORY_LABELS: Record<Language, Record<string, string>> = {
   },
 };
 
+const PLAN_LABELS: Record<Language, Record<string, string>> = {
+  en: {
+    Enterprise: 'Enterprise',
+    Scale: 'Scale',
+    Growth: 'Growth',
+    Starter: 'Starter',
+  },
+  ar: {
+    Enterprise: 'المؤسسات',
+    Scale: 'التوسع',
+    Growth: 'النمو',
+    Starter: 'الأساسية',
+  },
+};
+
+const BILLING_CYCLE_LABELS: Record<Language, Record<string, string>> = {
+  en: {
+    Annual: 'Annual',
+    Quarterly: 'Quarterly',
+    Monthly: 'Monthly',
+    'Bi-weekly': 'Bi-weekly',
+    'One-time': 'One-time',
+  },
+  ar: {
+    Annual: 'سنوي',
+    Quarterly: 'ربع سنوي',
+    Monthly: 'شهري',
+    'Bi-weekly': 'نصف شهري',
+    'One-time': 'مرة واحدة',
+  },
+};
+
+const REGION_LABELS: Record<Language, Record<string, string>> = {
+  en: {
+    'North America': 'North America',
+    EMEA: 'EMEA',
+    APAC: 'APAC',
+    Global: 'Global',
+    'US-West': 'US-West',
+    'US-East / EU-West': 'US-East / EU-West',
+  },
+  ar: {
+    'North America': 'أمريكا الشمالية',
+    EMEA: 'أوروبا والشرق الأوسط وأفريقيا',
+    APAC: 'آسيا والمحيط الهادئ',
+    Global: 'عالمي',
+    'US-West': 'غرب الولايات المتحدة',
+    'US-East / EU-West': 'شرق أمريكا / غرب أوروبا',
+  },
+};
+
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 const STORAGE_KEY = 'finpulse-language';
@@ -338,6 +450,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     KPI_LABELS[language][id];
   const categoryLabel = (category: string) =>
     CATEGORY_LABELS[language][category] ?? category;
+  const planLabel = (plan: string) => PLAN_LABELS[language][plan] ?? plan;
+  const billingCycleLabel = (cycle: string) =>
+    BILLING_CYCLE_LABELS[language][cycle] ?? cycle;
+  const regionLabel = (region: string) => REGION_LABELS[language][region] ?? region;
 
   return (
     <LanguageContext.Provider
@@ -352,6 +468,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         rangeLabel,
         kpiLabel,
         categoryLabel,
+        planLabel,
+        billingCycleLabel,
+        regionLabel,
       }}
     >
       {children}

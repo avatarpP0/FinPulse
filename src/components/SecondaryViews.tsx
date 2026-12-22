@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
   Clock,
   Search,
   TrendingUp,
+  X,
 } from 'lucide-react';
 import {
   CUSTOMERS,
@@ -25,7 +26,7 @@ interface RevenueViewProps {
 }
 
 export function RevenueView({ data, periodLabel, isDark }: RevenueViewProps) {
-  const { t, isRtl } = useLanguage();
+  const { t, isRtl, planLabel } = useLanguage();
   const totalMrr = PLAN_BREAKDOWN.reduce((sum, p) => sum + p.mrr, 0);
   const totalArr = totalMrr * 12;
   const totalAccounts = PLAN_BREAKDOWN.reduce((sum, p) => sum + p.customers, 0);
@@ -42,7 +43,6 @@ export function RevenueView({ data, periodLabel, isDark }: RevenueViewProps) {
         </p>
       </div>
 
-      {/* Summary metrics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { label: t('mrrLabel'), value: formatCurrency(totalMrr), delta: '+14.2%' },
@@ -78,7 +78,6 @@ export function RevenueView({ data, periodLabel, isDark }: RevenueViewProps) {
 
       <RevenueChart data={data} periodLabel={periodLabel} isDark={isDark} />
 
-      {/* Plan breakdown table */}
       <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800 sm:px-6">
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -116,7 +115,7 @@ export function RevenueView({ data, periodLabel, isDark }: RevenueViewProps) {
                   className="hover:bg-slate-50 dark:hover:bg-slate-800/40"
                 >
                   <td className="px-6 py-3.5 font-medium text-slate-900 dark:text-slate-100">
-                    {row.plan}
+                    {planLabel(row.plan)}
                   </td>
                   <td className={`px-4 py-3.5 font-mono tabular-nums text-slate-700 dark:text-slate-300 ${isRtl ? 'text-left' : 'text-right'}`}>
                     {formatNumber(row.customers)}
@@ -131,7 +130,7 @@ export function RevenueView({ data, periodLabel, isDark }: RevenueViewProps) {
                     +{row.growth}%
                   </td>
                   <td className="px-6 py-3.5">
-                    <div className="flex items-center justify-end gap-2.5">
+                    <div className={`flex items-center gap-2.5 ${isRtl ? 'justify-start' : 'justify-end'}`}>
                       <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                         <div
                           className="h-full rounded-full bg-blue-600 dark:bg-blue-500"
@@ -276,7 +275,7 @@ export function ExpensesView({ data, isDark }: ExpensesViewProps) {
                       {formatCurrency(row.budget)}
                     </td>
                     <td className="px-6 py-3.5">
-                      <div className="flex items-center justify-end gap-2.5">
+                      <div className={`flex items-center gap-2.5 ${isRtl ? 'justify-start' : 'justify-end'}`}>
                         <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                           <div
                             className={`h-full rounded-full ${
@@ -311,11 +310,23 @@ export function ExpensesView({ data, isDark }: ExpensesViewProps) {
 }
 
 export function CustomersView() {
-  const { t, isRtl } = useLanguage();
+  const { t, language, isRtl, planLabel } = useLanguage();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<
     'All' | CustomerAccount['status']
   >('All');
+  const [selectedAccount, setSelectedAccount] = useState<CustomerAccount | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!selectedAccount) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedAccount(null);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [selectedAccount]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -450,7 +461,8 @@ export function CustomersView() {
                 filtered.map((acc) => (
                   <tr
                     key={acc.id}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                    onClick={() => setSelectedAccount(acc)}
+                    className="cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40"
                   >
                     <td className="px-5 py-3.5">
                       <p className="font-medium text-slate-900 dark:text-slate-100">
@@ -463,7 +475,7 @@ export function CustomersView() {
                       </p>
                     </td>
                     <td className="px-4 py-3.5 text-xs font-medium text-slate-700 dark:text-slate-300">
-                      {acc.plan}
+                      {planLabel(acc.plan)}
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap">
                       {renderStatus(acc.status)}
@@ -484,7 +496,7 @@ export function CustomersView() {
                       {acc.nrr}%
                     </td>
                     <td className="px-4 py-3.5 text-xs whitespace-nowrap tabular-nums text-slate-600 dark:text-slate-300">
-                      {formatDate(acc.renewalDate)}
+                      {formatDate(acc.renewalDate, language)}
                     </td>
                     <td dir="ltr" className={`px-5 py-3.5 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100 ${isRtl ? 'text-left' : 'text-right'}`}>
                       {formatCurrency(acc.mrr)}
@@ -516,7 +528,132 @@ export function CustomersView() {
             </tbody>
           </table>
         </div>
+
+        <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-400 dark:border-slate-800 dark:text-slate-500">
+          {t('clickAccountHint')}
+        </div>
       </section>
+
+      {/* Customer Detail Drawer */}
+      {selectedAccount && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="customer-drawer-title"
+        >
+          <div
+            className="fixed inset-0 bg-slate-950/40 backdrop-blur-[1px]"
+            onClick={() => setSelectedAccount(null)}
+            aria-hidden="true"
+          />
+          <div
+            className={`relative z-10 flex h-full w-full max-w-md flex-col bg-white shadow-xl dark:bg-slate-900 ${
+              isRtl
+                ? 'border-e border-slate-200 dark:border-slate-800'
+                : 'border-s border-slate-200 dark:border-slate-800'
+            }`}
+          >
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-6 dark:border-slate-800">
+              <h2
+                id="customer-drawer-title"
+                className="text-base font-semibold text-slate-900 dark:text-slate-100"
+              >
+                {t('customerDetails')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setSelectedAccount(null)}
+                className="flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer"
+                aria-label={t('close')}
+              >
+                <X className="h-4.5 w-4.5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              <div className="border-b border-slate-200 pb-5 dark:border-slate-800">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                    {selectedAccount.id}
+                  </span>
+                  {renderStatus(selectedAccount.status)}
+                </div>
+                <p className="mt-2 font-display text-xl font-semibold text-slate-900 dark:text-slate-50">
+                  {selectedAccount.name}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  {selectedAccount.industry}
+                  <span className="mx-1.5" aria-hidden="true">·</span>
+                  {planLabel(selectedAccount.plan)}
+                </p>
+              </div>
+
+              <dl className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-slate-500 dark:text-slate-400">{t('mrrCol')}</dt>
+                  <dd dir="ltr" className="font-mono font-semibold text-slate-900 tabular-nums dark:text-slate-100">
+                    {formatCurrency(selectedAccount.mrr)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-slate-500 dark:text-slate-400">{t('annualContract')}</dt>
+                  <dd dir="ltr" className="font-mono font-medium text-slate-900 tabular-nums dark:text-slate-100">
+                    {formatCurrency(selectedAccount.mrr * 12)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-slate-500 dark:text-slate-400">{t('seatsCol')}</dt>
+                  <dd className="font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                    {selectedAccount.seats}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-slate-500 dark:text-slate-400">{t('nrrCol')}</dt>
+                  <dd
+                    dir="ltr"
+                    className={`font-mono font-medium tabular-nums ${
+                      selectedAccount.nrr >= 100
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-rose-700 dark:text-rose-400'
+                    }`}
+                  >
+                    {selectedAccount.nrr}%
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-slate-500 dark:text-slate-400">{t('renewalCol')}</dt>
+                  <dd className="tabular-nums text-slate-900 dark:text-slate-100">
+                    {formatDate(selectedAccount.renewalDate, language)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-slate-500 dark:text-slate-400">{t('primaryContact')}</dt>
+                  <dd className="font-medium text-slate-900 dark:text-slate-100">
+                    {selectedAccount.contact}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-slate-500 dark:text-slate-400">{t('contactEmail')}</dt>
+                  <dd className="truncate font-mono text-xs text-blue-600 dark:text-blue-400">
+                    {selectedAccount.email}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="shrink-0 border-t border-slate-200 px-6 py-4 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setSelectedAccount(null)}
+                className="w-full rounded-lg border border-slate-200 bg-white py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+              >
+                {t('close')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

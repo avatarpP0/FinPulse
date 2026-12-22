@@ -5,12 +5,17 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
+  Plus,
   Search,
   X,
 } from 'lucide-react';
 import { Transaction, TransactionStatus } from '../data/financialData';
 import { useLanguage } from '../i18n/LanguageContext';
-import { formatDate, formatExactCurrency } from '../utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+  formatExactCurrency,
+} from '../utils/formatters';
 import { StatusBadge } from './StatusBadge';
 
 interface TransactionsTableProps {
@@ -20,6 +25,7 @@ interface TransactionsTableProps {
   categoryFilterExternal?: string | null;
   onClearExternalCategory?: () => void;
   onSelectTransaction: (tx: Transaction) => void;
+  onOpenAddModal?: () => void;
   onFilteredRowsChange?: (rows: Transaction[]) => void;
 }
 
@@ -40,9 +46,10 @@ export function TransactionsTable({
   categoryFilterExternal = null,
   onClearExternalCategory,
   onSelectTransaction,
+  onOpenAddModal,
   onFilteredRowsChange,
 }: TransactionsTableProps) {
-  const { t, isRtl, statusLabel, categoryLabel } = useLanguage();
+  const { t, language, isRtl, statusLabel, categoryLabel } = useLanguage();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | TransactionStatus>('All');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
@@ -85,6 +92,19 @@ export function TransactionsTable({
       return sortDir === 'asc' ? cmp : -cmp;
     });
   }, [transactions, search, statusFilter, categoryFilter, sortKey, sortDir]);
+
+  const summary = useMemo(() => {
+    return filtered.reduce(
+      (acc, tx) => {
+        const absVal = Math.abs(tx.amount);
+        if (tx.status === 'Completed') acc.completed += absVal;
+        else if (tx.status === 'Pending') acc.pending += absVal;
+        else if (tx.status === 'Failed') acc.failed += absVal;
+        return acc;
+      },
+      { completed: 0, pending: 0, failed: 0 }
+    );
+  }, [filtered]);
 
   useEffect(() => {
     onFilteredRowsChange?.(filtered);
@@ -131,13 +151,63 @@ export function TransactionsTable({
     <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
       {/* Header & Controls */}
       <div className="flex flex-col gap-4 border-b border-slate-200 p-5 dark:border-slate-800 sm:p-6">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            {title ?? t('recentTransactions')}
-          </h2>
-          <p className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
-            {t('showingResults').replace('{count}', String(filtered.length))}
-          </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              {title ?? t('recentTransactions')}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+              {t('showingResults').replace('{count}', String(filtered.length))}
+            </p>
+          </div>
+
+          {onOpenAddModal && (
+            <button
+              type="button"
+              onClick={onOpenAddModal}
+              className="self-start inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap cursor-pointer sm:self-auto"
+            >
+              <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {t('addTransaction')}
+            </button>
+          )}
+        </div>
+
+        {/* Live filtered status volume strip */}
+        <div className="grid grid-cols-1 gap-2 border-y border-slate-100 py-3 text-xs dark:border-slate-800 sm:grid-cols-3 sm:gap-6">
+          <div className="flex items-center justify-between sm:justify-start sm:gap-2.5">
+            <span className="text-slate-500 dark:text-slate-400">
+              {t('completedTotal')}
+            </span>
+            <span
+              dir="ltr"
+              className="font-mono font-semibold text-emerald-700 tabular-nums dark:text-emerald-400"
+            >
+              {formatCurrency(summary.completed)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between sm:justify-start sm:gap-2.5">
+            <span className="text-slate-500 dark:text-slate-400">
+              {t('pendingTotal')}
+            </span>
+            <span
+              dir="ltr"
+              className="font-mono font-semibold text-amber-700 tabular-nums dark:text-amber-400"
+            >
+              {formatCurrency(summary.pending)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between sm:justify-start sm:gap-2.5">
+            <span className="text-slate-500 dark:text-slate-400">
+              {t('failedTotal')}
+            </span>
+            <span
+              dir="ltr"
+              className="font-mono font-semibold text-rose-700 tabular-nums dark:text-rose-400"
+            >
+              {formatCurrency(summary.failed)}
+            </span>
+          </div>
         </div>
 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -295,6 +365,11 @@ export function TransactionsTable({
                       <div className="min-w-0">
                         <p className="font-medium text-slate-900 dark:text-slate-100">
                           {tx.customer}
+                          {tx.isCustom && (
+                            <span className="ms-2 text-xs font-normal text-blue-600 dark:text-blue-400">
+                              · {t('customBadge')}
+                            </span>
+                          )}
                         </p>
                         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                           <span className="font-mono">{tx.id}</span>
@@ -304,7 +379,7 @@ export function TransactionsTable({
                       </div>
                     </td>
                     <td className="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap tabular-nums dark:text-slate-300">
-                      {formatDate(tx.date)}
+                      {formatDate(tx.date, language)}
                     </td>
                     <td className="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap dark:text-slate-300">
                       {categoryLabel(tx.category)}

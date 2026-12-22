@@ -67,12 +67,14 @@ function RevenueTooltip({ active, payload, label }: CustomTooltipProps) {
 export function RevenueChart({ data, periodLabel, isDark }: RevenueChartProps) {
   const { t } = useLanguage();
   const [showPrior, setShowPrior] = useState(true);
+  const [showExpenses, setShowExpenses] = useState(false);
   const [showProfit, setShowProfit] = useState(false);
 
   const gridColor = isDark ? '#1E293B' : '#E2E8F0';
   const tickColor = isDark ? '#94A3B8' : '#64748B';
   const revenueColor = isDark ? '#3B82F6' : '#2563EB';
   const priorColor = isDark ? '#64748B' : '#94A3B8';
+  const expensesColor = isDark ? '#F59E0B' : '#D97706';
   const profitColor = isDark ? '#34D399' : '#059669';
 
   const totalRevenue = data.reduce((sum, pt) => sum + pt.revenue, 0);
@@ -119,6 +121,20 @@ export function RevenueChart({ data, periodLabel, isDark }: RevenueChartProps) {
           >
             <span className="h-1.5 w-3 rounded-xs bg-slate-400" aria-hidden="true" />
             {t('priorPeriod')}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowExpenses((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+              showExpenses
+                ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                : 'border-slate-200 text-slate-500 hover:text-slate-700 dark:border-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+            }`}
+            aria-pressed={showExpenses}
+          >
+            <span className="h-1.5 w-3 rounded-xs bg-amber-500" aria-hidden="true" />
+            {t('expensesSeries')}
           </button>
 
           <button
@@ -185,6 +201,17 @@ export function RevenueChart({ data, periodLabel, isDark }: RevenueChartProps) {
                 strokeDasharray="5 4"
                 dot={false}
                 activeDot={{ r: 4, strokeWidth: 0 }}
+              />
+            )}
+            {showExpenses && (
+              <Line
+                type="monotone"
+                dataKey="expenses"
+                name={t('expensesSeries')}
+                stroke={expensesColor}
+                strokeWidth={2}
+                dot={false}
+                activeDot={{ r: 4, strokeWidth: 2, stroke: isDark ? '#0F172A' : '#FFFFFF' }}
               />
             )}
             {showProfit && (

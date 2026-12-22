@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
+import { AddTransactionModal } from './components/AddTransactionModal';
 import { ExpenseChart } from './components/ExpenseChart';
 import { KpiCard } from './components/KpiCard';
 import { RevenueChart } from './components/RevenueChart';
@@ -29,6 +30,19 @@ import { exportTransactionsCsv } from './utils/formatters';
 
 const THEME_STORAGE_KEY = 'finpulse-theme';
 const SIDEBAR_STORAGE_KEY = 'finpulse-sidebar-collapsed';
+const CUSTOM_TX_STORAGE_KEY = 'finpulse-custom-transactions';
+
+function loadCustomTransactions(): Transaction[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_TX_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 function DashboardShell() {
   const { t, rangeLabel, navLabel } = useLanguage();
@@ -48,11 +62,24 @@ function DashboardShell() {
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [customTransactions, setCustomTransactions] = useState<Transaction[]>(
+    loadCustomTransactions
+  );
+  const [addModalOpen, setAddModalOpen] = useState(false);
   const [activeTransaction, setActiveTransaction] = useState<Transaction | null>(
     null
   );
-  const [filteredRows, setFilteredRows] = useState<Transaction[]>(TRANSACTIONS);
+  const [filteredRows, setFilteredRows] = useState<Transaction[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const allTransactions = useMemo(
+    () => [...customTransactions, ...TRANSACTIONS],
+    [customTransactions]
+  );
+
+  useEffect(() => {
+    setFilteredRows(allTransactions);
+  }, [allTransactions]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -68,6 +95,22 @@ function DashboardShell() {
     window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(sidebarCollapsed));
   }, [sidebarCollapsed]);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        CUSTOM_TX_STORAGE_KEY,
+        JSON.stringify(customTransactions)
+      );
+    } catch {
+      // Ignore storage quota errors gracefully
+    }
+  }, [customTransactions]);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    window.setTimeout(() => setToastMessage(null), 2600);
+  }, []);
+
   const currentPeriod = PERIOD_DATA[timeRange];
   const localizedPeriodLabel = rangeLabel(timeRange);
 
@@ -75,13 +118,26 @@ function DashboardShell() {
     const rowsToExport =
       activeSection === 'overview' || activeSection === 'transactions'
         ? filteredRows
-        : TRANSACTIONS;
+        : allTransactions;
     exportTransactionsCsv(rowsToExport, `finpulse-transactions-${timeRange}.csv`);
-    setToastMessage(
-      t('exportedToast').replace('{count}', String(rowsToExport.length))
-    );
-    window.setTimeout(() => setToastMessage(null), 2600);
-  }, [activeSection, filteredRows, t, timeRange]);
+    showToast(t('exportedToast').replace('{count}', String(rowsToExport.length)));
+  }, [activeSection, allTransactions, filteredRows, showToast, t, timeRange]);
+
+  const handleAddTransaction = useCallback(
+    (tx: Transaction) => {
+      setCustomTransactions((prev) => [tx, ...prev]);
+      showToast(t('addedToast').replace('{id}', tx.id));
+    },
+    [showToast, t]
+  );
+
+  const handleDeleteCustom = useCallback(
+    (id: string) => {
+      setCustomTransactions((prev) => prev.filter((item) => item.id !== id));
+      showToast(t('deletedToast').replace('{id}', id));
+    },
+    [showToast, t]
+  );
 
   const handleFilteredRowsChange = useCallback((rows: Transaction[]) => {
     setFilteredRows(rows);
@@ -149,14 +205,12 @@ function DashboardShell() {
                 </p>
               </div>
 
-              {/* 4 KPI Summary Cards */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {currentPeriod.kpis.map((metric) => (
                   <KpiCard key={metric.id} metric={metric} />
                 ))}
               </div>
 
-              {/* Interactive Data Visualizations */}
               <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
                 <div className="xl:col-span-7">
                   <RevenueChart
@@ -175,13 +229,13 @@ function DashboardShell() {
                 </div>
               </div>
 
-              {/* Searchable & Filterable Recent Transactions */}
               <TransactionsTable
-                transactions={TRANSACTIONS}
+                transactions={allTransactions}
                 pageSize={8}
                 categoryFilterExternal={selectedCategory}
                 onClearExternalCategory={() => setSelectedCategory(null)}
                 onSelectTransaction={setActiveTransaction}
+                onOpenAddModal={() => setAddModalOpen(true)}
                 onFilteredRowsChange={handleFilteredRowsChange}
               />
             </div>
@@ -213,10 +267,11 @@ function DashboardShell() {
                 </p>
               </div>
               <TransactionsTable
-                transactions={TRANSACTIONS}
+                transactions={allTransactions}
                 title={t('transactionsLedger')}
                 pageSize={12}
                 onSelectTransaction={setActiveTransaction}
+                onOpenAddModal={() => setAddModalOpen(true)}
                 onFilteredRowsChange={handleFilteredRowsChange}
               />
             </div>
@@ -225,7 +280,6 @@ function DashboardShell() {
           {activeSection === 'customers' && <CustomersView />}
         </main>
 
-        {/* Quiet clean footer with creator credit */}
         <footer className="mt-auto border-t border-slate-200 px-4 py-4 dark:border-slate-800 sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 sm:flex-row">
             <span>© 2026 FinPulse</span>
@@ -236,13 +290,18 @@ function DashboardShell() {
         </footer>
       </div>
 
-      {/* Slide-over transaction detail drawer */}
       <TransactionDrawer
         transaction={activeTransaction}
         onClose={() => setActiveTransaction(null)}
+        onDeleteCustom={handleDeleteCustom}
       />
 
-      {/* Export CSV feedback toast */}
+      <AddTransactionModal
+        open={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        onAdd={handleAddTransaction}
+      />
+
       {toastMessage && (
         <div
           role="status"
